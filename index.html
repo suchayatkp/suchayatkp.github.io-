@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Career Fit Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2436; --paper:#EEF0F4; --panel:#FFFFFF;
+    --brass:#B8863B; --brass-dim:#E4D2AC;
+    --teal:#2F6F6D; --teal-dim:#DCEAE9;
+    --clay:#B5533C; --clay-dim:#F3DED7;
+    --slate:#5B6B85; --slate-dim:#E2E6ED;
+    --line:#D9DCE3; --muted:#6B7284;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 28px 80px;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px;flex-wrap:wrap;gap:14px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin-bottom:6px;}
+  h1{font-family:'Fraunces',serif;font-weight:500;font-size:34px;margin:0;letter-spacing:-.01em;}
+  .sub{font-size:13.5px;color:var(--muted);max-width:360px;text-align:right;line-height:1.5;}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:24px;}
+  @media (max-width:860px){ .grid{grid-template-columns:1fr;} }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;}
+  .panel + .panel{margin-top:18px;}
+  .panel h2{font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin:0 0 4px;}
+  .panel .hint{font-size:12px;color:var(--muted);margin:0 0 16px;line-height:1.5;}
+  label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ink);margin-bottom:6px;margin-top:16px;}
+  label:first-of-type{margin-top:0;}
+  textarea, input[type=text]{width:100%;border:1px solid var(--line);border-radius:7px;padding:10px 11px;font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);background:#FBFBFC;resize:vertical;}
+  textarea:focus, input:focus{outline:2px solid var(--brass);outline-offset:1px;background:#fff;}
+  .role-block{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:14px;position:relative;background:#FCFCFD;}
+  .role-block .remove{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;}
+  .row2{display:flex;gap:8px;}
+  .row2 > div{flex:1;}
+  button.ghost{width:100%;margin-top:14px;background:none;border:1px dashed var(--line);border-radius:7px;padding:9px;font-size:12.5px;color:var(--muted);cursor:pointer;font-family:'Inter',sans-serif;}
+  button.ghost:hover{border-color:var(--brass);color:var(--brass);}
+  button.primary{width:100%;margin-top:20px;background:var(--ink);color:#fff;border:none;border-radius:7px;padding:13px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:.01em;}
+  button.primary:hover{background:#2A3550;}
+  button.primary:disabled{background:var(--muted);cursor:default;}
+
+  .upload-box{border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;cursor:pointer;position:relative;}
+  .upload-box:hover{border-color:var(--brass);}
+  .upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .upload-box .ico{font-family:'Fraunces',serif;font-size:18px;color:var(--brass);margin-bottom:2px;}
+  .upload-box .ut{font-size:12px;color:var(--muted);}
+  .file-badge{display:inline-flex;align-items:center;gap:6px;background:var(--teal-dim);color:var(--teal);font-size:11.5px;padding:4px 10px;border-radius:20px;margin-top:8px;font-family:'JetBrains Mono',monospace;}
+  .or-div{font-size:10.5px;color:var(--muted);text-align:center;margin:10px 0 2px;text-transform:uppercase;letter-spacing:.08em;}
+
+  .tabs{display:flex;gap:6px;margin-top:16px;}
+  .tab-btn{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px;font-size:11.5px;cursor:pointer;color:var(--muted);font-family:'Inter',sans-serif;}
+  .tab-btn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .tab-pane{display:none;margin-top:10px;}
+  .tab-pane.active{display:block;}
+  .fetch-row{display:flex;gap:6px;}
+  .fetch-row input{flex:1;}
+  .fetch-row button{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 12px;font-size:12px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .fetch-status{font-size:11.5px;margin-top:7px;line-height:1.5;}
+  .fetch-status.ok{color:var(--teal);}
+  .fetch-status.err{color:var(--clay);}
+  .fetch-status.loading{color:var(--muted);}
+
+  /* weight sliders */
+  .weight-row{margin-top:14px;}
+  .weight-row .wtop{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;}
+  .weight-row .wtop b{font-family:'JetBrains Mono',monospace;color:var(--brass);}
+  .weight-row input[type=range]{width:100%;accent-color:var(--brass);}
+  .weight-sum{font-size:11px;color:var(--muted);margin-top:10px;text-align:right;}
+  .weight-sum.off{color:var(--clay);}
+
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 30px;color:var(--muted);}
+  .empty .glyph{font-family:'Fraunces',serif;font-size:38px;color:var(--brass-dim);margin-bottom:10px;}
+  .empty p{font-size:13px;max-width:280px;line-height:1.6;}
+  .chart-title{font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin-bottom:2px;}
+  .chart-caption{font-size:12px;color:var(--muted);margin-bottom:14px;}
+
+  .role-cards{display:flex;flex-direction:column;gap:14px;}
+  .role-card{border:1px solid var(--line);border-radius:9px;padding:17px 18px;}
+  .rc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+  .rc-top h3{font-family:'Fraunces',serif;font-size:16.5px;margin:0 0 3px;font-weight:600;}
+  .rc-top .meta{font-size:11.5px;color:var(--muted);}
+  .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.03em;padding:3px 8px;border-radius:20px;font-weight:600;}
+  .band-strong{background:var(--teal-dim);color:var(--teal);}
+  .band-possible{background:var(--brass-dim);color:#7A5A24;}
+  .band-stretch{background:var(--clay-dim);color:var(--clay);}
+
+  .gauge-wrap{display:flex;align-items:center;gap:14px;min-width:120px;}
+  .gauge-num{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600;line-height:1;}
+  .gauge-of{font-size:10px;color:var(--muted);}
+
+  .subbars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 14px;}
+  .subbar-item .slabel{font-size:10.5px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;}
+  .subbar-track{height:6px;background:#EEF0F4;border-radius:4px;overflow:hidden;}
+  .subbar-fill{height:100%;border-radius:4px;}
+
+  .field-row{margin-bottom:8px;}
+  .field-row .flabel{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:3px;}
+  .field-chip{display:inline-block;font-size:10.5px;background:#F3F4F7;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin:0 5px 5px 0;color:var(--ink);}
+
+  .match-line{font-size:12.5px;line-height:1.55;margin:3px 0;}
+  .match-line b{color:var(--ink);}
+  .strengthen-role{font-size:12px;background:var(--brass-dim);color:#7A5A24;border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.5;}
+
+  .strengthen{margin-top:26px;border-top:1px solid var(--line);padding-top:20px;}
+  .gap-item{display:flex;gap:10px;font-size:12.5px;line-height:1.55;padding:9px 0;border-bottom:1px solid var(--line);}
+  .gap-item:last-child{border-bottom:none;}
+  .gap-item .skill{font-weight:600;min-width:150px;color:var(--brass);}
+
+  .interview-block{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;}
+  .interview-block .flabel{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:10px;}
+  .q-card{background:#FBFAF7;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;}
+  .q-card:last-child{margin-bottom:0;}
+  .q-type{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--brass);margin-bottom:5px;}
+  .q-text{font-family:'Fraunces',serif;font-size:14px;font-weight:500;margin-bottom:7px;line-height:1.4;}
+  .q-angle{font-size:12px;color:var(--ink);line-height:1.55;}
+  .q-angle b{color:var(--teal);}
+
+  .loading{display:flex;align-items:center;justify-content:center;padding:80px 30px;color:var(--muted);font-size:13px;flex-direction:column;gap:12px;}
+  .spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:sp 0.8s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .errbox{background:var(--clay-dim);color:var(--clay);border-radius:8px;padding:14px;font-size:12.5px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Career Fit Scanner</div>
+      <h1>How well do you actually fit this role?</h1>
+    </div>
+    <div class="sub">Upload your resume, add a job posting, and get a weighted fitness score plus concrete ways to strengthen your candidacy.</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: intake -->
+    <div>
+      <div class="panel">
+        <h2>Your resume</h2>
+        <p class="hint">Upload a PDF, or paste the text directly.</p>
+        <label>Resume</label>
+        <div class="upload-box" id="uploadBox">
+          <input type="file" id="resumeFile" accept="application/pdf">
+          <div class="ico">⇧</div>
+          <div class="ut">Click to upload a PDF resume</div>
+        </div>
+        <div id="fileBadgeWrap"></div>
+        <div class="or-div">or paste text</div>
+        <textarea id="resume" rows="5" placeholder="Paste your resume text here..."></textarea>
+      </div>
+
+      <div class="panel">
+        <h2>Job description(s)</h2>
+        <p class="hint">Add by link (we'll try to read it) or by pasting the text — link-reading fails on sites that block outside access, so text always works as a fallback. For the fullest detail (including interview prep), 1-2 roles per run works best.</p>
+        <div id="roleBlocks"></div>
+        <button class="ghost" id="addRole" type="button">+ Add another role</button>
+      </div>
+
+      <div class="panel">
+        <h2>Scoring weights</h2>
+        <p class="hint">How should the fitness score weigh these three? Adjust and the score updates instantly after you run the analysis — no need to re-run.</p>
+        <div class="weight-row">
+          <div class="wtop"><span>Skills match</span><b id="wSkillsVal">34%</b></div>
+          <input type="range" min="0" max="100" value="34" id="wSkills">
+        </div>
+        <div class="weight-row">
+          <div class="wtop"><span>Experience relevance</span><b id="wExpVal">33%</b></div>
+          <input type="range" min="0" max="100" value="33" id="wExp">
+        </div>
+        <div class="weight-row">
+          <div class="wtop"><span>Industry / domain fit</span><b id="wIndVal">33%</b></div>
+          <input type="range" min="0" max="100" value="33" id="wInd">
+        </div>
+        <div class="weight-sum" id="weightSum">Weights normalize automatically — no need to hit exactly 100.</div>
+      </div>
+
+      <button class="primary" id="analyzeBtn" type="button">Analyze fit</button>
+    </div>
+
+    <!-- RIGHT: output -->
+    <div class="panel" id="outputPanel">
+      <div class="empty">
+        <div class="glyph">✦</div>
+        <p>Add your resume and at least one job description, then run the analysis. Your weighted fitness score and recommendations will appear here.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// --- PDF upload ---
+const resumeFileInput = document.getElementById('resumeFile');
+const resumeTextarea = document.getElementById('resume');
+const fileBadgeWrap = document.getElementById('fileBadgeWrap');
+
+resumeFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  fileBadgeWrap.innerHTML = `<div class="file-badge">⏳ Reading ${file.name}...</div>`;
+  try{
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let text = '';
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map(it=>it.str).join(' ') + '\n';
+    }
+    resumeTextarea.value = text.trim();
+    fileBadgeWrap.innerHTML = `<div class="file-badge">✓ ${file.name} (${pdf.numPages} page${pdf.numPages>1?'s':''}) — text loaded below, edit if needed</div>`;
+  }catch(err){
+    fileBadgeWrap.innerHTML = `<div class="file-badge" style="background:var(--clay-dim);color:var(--clay);">Couldn't read that PDF — paste the text manually instead</div>`;
+    console.error(err);
+  }
+});
+
+// --- Role blocks ---
+let roleCount = 0;
+const roleBlocksEl = document.getElementById('roleBlocks');
+
+function addRoleBlock(){
+  roleCount++;
+  const div = document.createElement('div');
+  div.className = 'role-block';
+  div.innerHTML = `
+    <button class="remove" type="button" title="Remove">×</button>
+    <div class="row2">
+      <div><label>Company</label><input type="text" class="rCompany" placeholder="e.g. Acme Corp"></div>
+      <div><label>Due date</label><input type="text" class="rDue" placeholder="e.g. Aug 20"></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="link">Link</button>
+      <button type="button" class="tab-btn" data-tab="paste">Paste text</button>
+    </div>
+
+    <div class="tab-pane active" data-pane="link">
+      <div class="fetch-row">
+        <input type="text" class="rUrl" placeholder="https://company.com/careers/job-id">
+        <button type="button" class="rFetchBtn">Read JD</button>
+      </div>
+      <div class="fetch-status"></div>
+    </div>
+
+    <div class="tab-pane" data-pane="paste">
+      <textarea class="rJd" rows="4" placeholder="Paste the job description..."></textarea>
+    </div>
+  `;
+  div.querySelector('.remove').addEventListener('click', () => div.remove());
+
+  const tabBtns = div.querySelectorAll('.tab-btn');
+  const panes = div.querySelectorAll('.tab-pane');
+  tabBtns.forEach(btn => btn.addEventListener('click', () => {
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    panes.forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    div.querySelector(`.tab-pane[data-pane="${btn.dataset.tab}"]`).classList.add('active');
+  }));
+
+  const fetchBtn = div.querySelector('.rFetchBtn');
+  const statusEl = div.querySelector('.fetch-status');
+  fetchBtn.addEventListener('click', async () => {
+    const url = div.querySelector('.rUrl').value.trim();
+    if(!url){ statusEl.className='fetch-status err'; statusEl.textContent='Add a URL first.'; return; }
+    statusEl.className = 'fetch-status loading';
+    statusEl.textContent = 'Trying to read the page...';
+    try{
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('Server returned ' + res.status);
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script,style,noscript,nav,header,footer').forEach(e=>e.remove());
+      let text = (doc.body ? doc.body.innerText : '').replace(/\s+/g,' ').trim();
+      if(text.length < 200) throw new Error('Page returned too little readable text');
+      text = text.slice(0, 6000);
+      div.querySelector('.rJd').value = text;
+      div.querySelector('[data-tab="paste"]').click();
+      statusEl.className = 'fetch-status ok';
+      statusEl.textContent = '✓ Loaded — switched to Paste tab so you can trim or check it.';
+    }catch(err){
+      statusEl.className = 'fetch-status err';
+      statusEl.textContent = "Couldn't auto-read this page (most job sites block outside requests). Switch to Paste text and add the description manually.";
+      console.error(err);
+    }
+  });
+
+  roleBlocksEl.appendChild(div);
+}
+addRoleBlock();
+document.getElementById('addRole').addEventListener('click', () => { if(roleBlocksEl.children.length < 5) addRoleBlock(); });
+
+// --- Weight sliders ---
+const wSkills = document.getElementById('wSkills');
+const wExp = document.getElementById('wExp');
+const wInd = document.getElementById('wInd');
+const wSkillsVal = document.getElementById('wSkillsVal');
+const wExpVal = document.getElementById('wExpVal');
+const wIndVal = document.getElementById('wIndVal');
+
+function currentWeights(){
+  const s = parseInt(wSkills.value,10), e = parseInt(wExp.value,10), i = parseInt(wInd.value,10);
+  const total = s+e+i || 1;
+  return { skills: s/total, experience: e/total, industry: i/total };
+}
+function refreshWeightLabels(){
+  const w = currentWeights();
+  wSkillsVal.textContent = Math.round(w.skills*100)+'%';
+  wExpVal.textContent = Math.round(w.experience*100)+'%';
+  wIndVal.textContent = Math.round(w.industry*100)+'%';
+  if(lastParsed) renderResults(lastParsed);
+}
+[wSkills,wExp,wInd].forEach(el => el.addEventListener('input', refreshWeightLabels));
+
+// --- Analysis ---
+let lastParsed = null;
+
+async function analyze(){
+  const resume = document.getElementById('resume').value.trim();
+  const roleEls = [...roleBlocksEl.querySelectorAll('.role-block')];
+  const roles = roleEls.map(el => ({
+    company: el.querySelector('.rCompany').value.trim() || "Unnamed",
+    due: el.querySelector('.rDue').value.trim() || "—",
+    jd: el.querySelector('.rJd').value.trim()
+  })).filter(r => r.jd.length > 10);
+
+  const outputPanel = document.getElementById('outputPanel');
+  if(!resume || roles.length === 0){
+    outputPanel.innerHTML = `<div class="errbox">Add your resume and at least one job description (link-read or pasted text) before analyzing.</div>`;
+    return;
+  }
+
+  outputPanel.innerHTML = `<div class="loading"><div class="spin"></div>Comparing your resume against each role...</div>`;
+
+  const rolesText = roles.map((r,i) => `Role ${i+1} — Company: ${r.company}, Due: ${r.due}\nJD:\n${r.jd}`).join('\n\n');
+
+  const systemPrompt = `You are a career strategy analyst helping an MBA student assess fit for strategy/operations roles and prepare to interview for them. First extract structured facts from each JD, then score the resume against it on three independent dimensions, then recommend how to strengthen the candidacy, then draft interview prep. Be direct, specific, and cite actual resume/JD content. Never present scores as a final verdict — they are decision-support, not a decision. Respond with ONLY valid JSON, no markdown fences, no preamble, matching exactly this schema:
+{"roles":[{"company":"","industry":"<=3 words","jobFunction":"<=4 words","keyRequirement":"<=10 words","skillsRequired":["<=3 words each","max 3 items"],"skillsScore":0,"experienceScore":0,"industryScore":0,"reasoning":"<=16 words","strengths":["<=8 words each","max 2 items"],"gaps":["<=8 words each","max 2 items"],"strengthenForRole":"<=14 words, specific action for this role","interviewQuestions":[{"type":"Behavioral|Case/analytical|Role-specific","question":"<=20 words, a real likely question for this exact role","angle":"<=20 words, which resume experience to use and how to frame it"}]}],"recurringGaps":[{"skill":"","howToClose":"<=10 words"}],"resumeRewrite":{"original":"<=10 words","rewritten":"<=14 words"}}
+skillsScore/experienceScore/industryScore are each 0-100 independent sub-scores (not pre-weighted — the app combines them). interviewQuestions should have exactly 3 items per role, one of each type. Keep every text field as short as specified. Limit to exactly ${roles.length} role object(s), same order as given.`;
+
+  const userPrompt = `RESUME:\n${resume}\n\nROLES TO EVALUATE:\n${rolesText}`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 1000, system: systemPrompt, messages: [{ role: "user", content: userPrompt }] })
+    });
+    const data = await response.json();
+    let text = (data.content || []).map(b => b.text || "").join("\n");
+    text = text.replace(/```json|```/g,"").trim();
+    const parsed = JSON.parse(text);
+    parsed.roles = parsed.roles.map((r,i)=>({...r, due: roles[i].due}));
+    lastParsed = parsed;
+    renderResults(parsed);
+  }catch(err){
+    outputPanel.innerHTML = `<div class="errbox">Something went wrong analyzing this role: ${err.message}. Try again, or shorten the job description.</div>`;
+    console.error(err);
+  }
+}
+
+function bandFor(score){
+  if(score>=70) return {label:'Strong Fit', cls:'band-strong', color:'#2F6F6D'};
+  if(score>=40) return {label:'Possible Fit', cls:'band-possible', color:'#B8863B'};
+  return {label:'Stretch', cls:'band-stretch', color:'#B5533C'};
+}
+
+function renderResults(parsed){
+  const outputPanel = document.getElementById('outputPanel');
+  const w = currentWeights();
+
+  const cards = parsed.roles.map(it => {
+    const composite = Math.round((it.skillsScore||0)*w.skills + (it.experienceScore||0)*w.experience + (it.industryScore||0)*w.industry);
+    const band = bandFor(composite);
+    return `
+    <div class="role-card">
+      <div class="rc-top">
+        <div>
+          <h3>${it.company}</h3>
+          <div class="meta"><span class="tag ${band.cls}">${band.label}</span>&nbsp; Due ${it.due}</div>
+        </div>
+        <div class="gauge-wrap">
+          <div>
+            <div class="gauge-num" style="color:${band.color}">${composite}</div>
+            <div class="gauge-of">out of 100</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subbars">
+        <div class="subbar-item">
+          <div class="slabel"><span>Skills</span><span>${it.skillsScore||0}</span></div>
+          <div class="subbar-track"><div class="subbar-fill" style="width:${it.skillsScore||0}%;background:var(--brass);"></div></div>
+        </div>
+        <div class="subbar-item">
+          <div class="slabel"><span>Experience</span><span>${it.experienceScore||0}</span></div>
+          <div class="subbar-track"><div class="subbar-fill" style="width:${it.experienceScore||0}%;background:var(--teal);"></div></div>
+        </div>
+        <div class="subbar-item">
+          <div class="slabel"><span>Industry</span><span>${it.industryScore||0}</span></div>
+          <div class="subbar-track"><div class="subbar-fill" style="width:${it.industryScore||0}%;background:var(--slate);"></div></div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="flabel">Industry / function</div>
+        <span class="field-chip">${it.industry||'—'}</span><span class="field-chip">${it.jobFunction||'—'}</span>
+      </div>
+      <div class="field-row">
+        <div class="flabel">Key requirement</div>
+        <span class="field-chip">${it.keyRequirement||'—'}</span>
+      </div>
+      <div class="field-row">
+        <div class="flabel">Skills required</div>
+        ${(it.skillsRequired||[]).map(s=>`<span class="field-chip">${s}</span>`).join('')}
+      </div>
+
+      <div class="match-line">${it.reasoning || ''}</div>
+      ${(it.strengths||[]).map(m=>`<div class="match-line">✓ <b>Strength:</b> ${m}</div>`).join('')}
+      ${(it.gaps||[]).map(m=>`<div class="match-line" style="color:#B5533C;">△ <b>Gap:</b> ${m}</div>`).join('')}
+      ${it.strengthenForRole ? `<div class="strengthen-role">→ ${it.strengthenForRole}</div>` : ''}
+
+      ${(it.interviewQuestions && it.interviewQuestions.length) ? `
+      <div class="interview-block">
+        <div class="flabel">Interview prep</div>
+        ${it.interviewQuestions.map(q => `
+          <div class="q-card">
+            <div class="q-type">${q.type||'Question'}</div>
+            <div class="q-text">${q.question}</div>
+            <div class="q-angle"><b>Use:</b> ${q.angle}</div>
+          </div>
+        `).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  const gaps = (parsed.recurringGaps||[]).map(g => `<div class="gap-item"><span class="skill">${g.skill}</span><span>${g.howToClose}</span></div>`).join('') || '<div class="gap-item">No recurring gaps detected.</div>';
+  const rewrite = parsed.resumeRewrite ? `<div class="gap-item"><span class="skill">Resume rewrite</span><span><s style="color:#6B7284;">${parsed.resumeRewrite.original}</s><br>→ ${parsed.resumeRewrite.rewritten}</span></div>` : '';
+
+  outputPanel.innerHTML = `
+    <div class="chart-title">Fitness score</div>
+    <div class="chart-caption">Composite of Skills / Experience / Industry, combined using your weights on the left. Adjust the sliders any time — this recalculates instantly.</div>
+    <div class="role-cards">${cards}</div>
+    <div class="strengthen">
+      <div class="chart-title">Strengthen for next round</div>
+      <div class="chart-caption">Recurring gaps across the role(s) above, and one resume reframe worth making now.</div>
+      ${gaps}
+      ${rewrite}
+    </div>
+  `;
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', analyze);
+</script>
+</body>
+</html>
